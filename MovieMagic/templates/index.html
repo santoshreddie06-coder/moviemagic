@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+
+{% block title %}Browse Movies &mdash; Movie Magic{% endblock %}
+
+{% block extra_head %}
+<style>
+  .hero {
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    color: #ffffff;
+    border-radius: 12px;
+    padding: 1.75rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .hero h1 {
+    font-size: 1.65rem;
+    margin-bottom: 0.35rem;
+  }
+
+  .hero p {
+    color: #cbd5e1;
+    font-size: 0.96rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .search-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1.3fr auto auto;
+    gap: 0.75rem;
+    align-items: end;
+  }
+
+  .search-grid label {
+    color: #e2e8f0;
+    font-size: 0.82rem;
+  }
+
+  @media (max-width: 820px) {
+    .search-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .movies-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 1.15rem;
+  }
+
+  .movie-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.85rem;
+  }
+
+  .movie-badges {
+    display: flex;
+    gap: 0.45rem;
+    flex-wrap: wrap;
+    margin-bottom: 0.5rem;
+  }
+
+  .movie-title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--navy);
+    margin-bottom: 0.35rem;
+  }
+
+  .movie-meta {
+    font-size: 0.88rem;
+    color: #475569;
+    display: grid;
+    gap: 0.2rem;
+    margin-bottom: 0.6rem;
+  }
+
+  .movie-desc {
+    font-size: 0.88rem;
+    color: var(--muted);
+  }
+
+  .movie-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 0.85rem;
+    border-top: 1px solid var(--border);
+    gap: 0.75rem;
+  }
+
+  .price-tag {
+    font-size: 1.08rem;
+    font-weight: 700;
+    color: var(--navy);
+  }
+
+  .seats-left {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #047857;
+  }
+
+  .seats-none {
+    color: #b91c1c;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <h1>Find Your Next Movie</h1>
+  <p>Search showtimes by location or genre, check real-time seat availability, and book tickets with instant confirmation.</p>
+
+  <form method="get" action="{{ url_for('index') }}" class="search-grid">
+    <div>
+      <label for="location">Location</label>
+      <select id="location" name="location">
+        <option value="">All Locations</option>
+        {% for loc in locations %}
+          <option value="{{ loc }}" {% if selected_location.lower() == loc.lower() %}selected{% endif %}>{{ loc }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div>
+      <label for="genre">Genre</label>
+      <select id="genre" name="genre">
+        <option value="">All Genres</option>
+        {% for g in genres %}
+          <option value="{{ g }}" {% if selected_genre.lower() == g.lower() %}selected{% endif %}>{{ g }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div>
+      <label for="q">Title or Theater</label>
+      <input type="text" id="q" name="q" value="{{ search_query }}" placeholder="e.g., Cosmic, IMAX...">
+    </div>
+
+    <button type="submit" class="btn btn-primary">Search</button>
+    <a href="{{ url_for('index') }}" class="btn btn-secondary">Clear</a>
+  </form>
+</section>
+
+{% if db_error %}
+  <div class="alert alert-error" style="margin-bottom: 1.25rem;">
+    <strong>AWS Connection Notice:</strong> {{ db_error }}
+  </div>
+{% endif %}
+
+{% if movies %}
+  <p style="margin-bottom: 0.9rem; color: var(--muted); font-size: 0.9rem;">
+    Showing <strong>{{ movies|length }}</strong> movie{{ '' if movies|length == 1 else 's' }}
+    {% if selected_location %} in <strong>{{ selected_location }}</strong>{% endif %}
+    {% if selected_genre %} &bull; Genre: <strong>{{ selected_genre }}</strong>{% endif %}
+  </p>
+
+  <div class="movies-grid">
+    {% for movie in movies %}
+      <article class="card movie-card">
+        <div>
+          <div class="movie-badges">
+            <span class="badge badge-genre">{{ movie.genre }}</span>
+            <span class="badge badge-location">{{ movie.location }}</span>
+          </div>
+          <h2 class="movie-title">{{ movie.title }}</h2>
+          <div class="movie-meta">
+            <span><strong>Theater:</strong> {{ movie.theater }}</span>
+            <span><strong>Showtime:</strong> {{ movie.showtime }}</span>
+            <span><strong>Duration:</strong> {{ movie.duration_mins }} mins</span>
+          </div>
+          <p class="movie-desc">{{ movie.description }}</p>
+        </div>
+
+        <div class="movie-footer">
+          <div>
+            <span class="price-tag">{{ movie.price | currency }}</span>
+            {% if movie.available_seats > 0 %}
+              <span class="seats-left">{{ movie.available_seats }} / {{ movie.total_seats }} seats left</span>
+            {% else %}
+              <span class="seats-left seats-none">Sold Out</span>
+            {% endif %}
+          </div>
+          <a href="{{ url_for('movie_detail', movie_id=movie.movie_id) }}" class="btn btn-primary">
+            View Seats &amp; Book
+          </a>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+{% elif not db_error %}
+  <div class="card" style="text-align: center; padding: 2.5rem 1.5rem;">
+    <h2 style="margin-bottom: 0.4rem;">No movies match your filters</h2>
+    <p style="color: var(--muted); margin-bottom: 1rem;">Try choosing a different location or genre, or reset your search filters.</p>
+    <a href="{{ url_for('index') }}" class="btn btn-secondary">Show All Movies</a>
+  </div>
+{% endif %}
+{% endblock %}

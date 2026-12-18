@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+
+{% block title %}My Bookings &mdash; Movie Magic{% endblock %}
+
+{% block extra_head %}
+<style>
+  .page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .booking-list {
+    display: grid;
+    gap: 1rem;
+  }
+
+  .booking-card {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .booking-highlight {
+    border: 2px solid #10b981;
+    background: #f0fdf4;
+  }
+
+  .booking-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 0.7rem;
+  }
+
+  .booking-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 0.75rem;
+    font-size: 0.9rem;
+  }
+
+  .booking-field span {
+    display: block;
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 style="font-size: 1.5rem;">My Bookings</h1>
+    <p style="color: var(--muted); font-size: 0.92rem;">Ticket reservations saved under <strong>{{ current_user_email }}</strong></p>
+  </div>
+  <a href="{{ url_for('index') }}" class="btn btn-primary">Browse Movies</a>
+</div>
+
+<div class="alert alert-info" style="margin-bottom: 1.25rem;">
+  <strong>Amazon SNS Delivery Note:</strong>
+  {% if sns_configured %}
+    Booking confirmations are published to the configured Amazon SNS topic. Make sure you confirmed your email subscription from your inbox to receive notifications.
+  {% else %}
+    <code>SNS_TOPIC_ARN</code> is not currently configured, so email notifications are marked as <strong>SKIPPED</strong>.
+  {% endif %}
+</div>
+
+{% if db_error %}
+  <div class="alert alert-error" style="margin-bottom: 1.25rem;">
+    <strong>AWS Connection Notice:</strong> {{ db_error }}
+  </div>
+{% endif %}
+
+{% if bookings %}
+  <div class="booking-list">
+    {% for b in bookings %}
+      {% set notif = b.get('notification_status', 'SKIPPED') %}
+      <article class="card booking-card {% if highlight_id and b.booking_id == highlight_id %}booking-highlight{% endif %}">
+        <div class="booking-top">
+          <div>
+            <span style="font-size: 0.8rem; color: var(--muted); font-weight: 600;">Booking ID: {{ b.booking_id }}</span>
+            <h2 style="font-size: 1.15rem; color: var(--navy);">{{ b.movie_title }}</h2>
+          </div>
+          <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+            <span class="badge badge-ok">{{ b.status }}</span>
+            {% if notif == 'SENT' %}
+              <span class="badge badge-ok">SNS Email: SENT</span>
+            {% elif notif == 'FAILED' %}
+              <span class="badge badge-err">SNS Email: FAILED</span>
+            {% else %}
+              <span class="badge badge-warn">SNS Email: {{ notif }}</span>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="booking-grid">
+          <div class="booking-field">
+            <span>Location &amp; Theater</span>
+            <strong>{{ b.location }} &bull; {{ b.theater }}</strong>
+          </div>
+          <div class="booking-field">
+            <span>Showtime</span>
+            <strong>{{ b.showtime }}</strong>
+          </div>
+          <div class="booking-field">
+            <span>Seats ({{ b.seat_count }})</span>
+            <strong>{{ b.seats | join(', ') }}</strong>
+          </div>
+          <div class="booking-field">
+            <span>Total Paid</span>
+            <strong>{{ b.total_price | currency }}</strong>
+          </div>
+          <div class="booking-field">
+            <span>Booked At</span>
+            <strong>{{ b.booked_at }}</strong>
+          </div>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+{% elif not db_error %}
+  <div class="card" style="text-align: center; padding: 2.5rem 1.5rem;">
+    <h2 style="margin-bottom: 0.4rem;">No bookings yet</h2>
+    <p style="color: var(--muted); margin-bottom: 1rem;">Browse movies by location or genre and reserve your first seats.</p>
+    <a href="{{ url_for('index') }}" class="btn btn-primary">Find a Movie</a>
+  </div>
+{% endif %}
+{% endblock %}

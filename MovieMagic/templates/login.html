@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}Log In &mdash; Movie Magic{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 440px; margin: 1.5rem auto;">
+  <h1 style="font-size: 1.45rem; margin-bottom: 0.35rem;">Log In to Movie Magic</h1>
+  <p style="color: var(--muted); font-size: 0.9rem; margin-bottom: 1.25rem;">
+    Sign in to reserve seats and view your ticket confirmations.
+  </p>
+
+  <form method="post" action="{{ url_for('login') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="next" value="{{ next_url }}">
+
+    <div class="form-group">
+      <label for="email">Email Address</label>
+      <input type="email" id="email" name="email" value="{{ email }}" required autocomplete="email" placeholder="alex@example.com">
+    </div>
+
+    <div class="form-group">
+      <label for="password">Password</label>
+      <input type="password" id="password" name="password" required autocomplete="current-password" placeholder="Enter your password">
+    </div>
+
+    <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 0.25rem;">Log In</button>
+  </form>
+
+  <p style="margin-top: 1.1rem; text-align: center; font-size: 0.9rem; color: var(--muted);">
+    New to Movie Magic? <a href="{{ url_for('register') }}">Create an account</a>
+  </p>
+</div>
+{% endblock %}
